@@ -100,10 +100,19 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
 @keyframes spk{to{translate:var(--dx) var(--dy);rotate:var(--rot);scale:.2;opacity:0}}
 .cf{position:fixed;top:-50px;z-index:85;pointer-events:none;font-size:26px;animation:fall var(--t) linear var(--dl) forwards}
 @keyframes fall{to{translate:var(--dx) 115vh;rotate:var(--rot)}}
+/* entrada y música */
+#intro{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:24px;background-color:#fff8e1;background-image:linear-gradient(90deg,rgba(74,144,226,.5) 50%,transparent 50%),linear-gradient(rgba(74,144,226,.5) 50%,transparent 50%);background-size:46px 46px;transition:opacity .5s,visibility .5s}
+#intro.off{opacity:0;visibility:hidden}
+#intro .card{width:100%;max-width:340px;text-align:center;color:#fff;background:var(--pink) radial-gradient(#ffd0e8 1.5px,transparent 2px) 0 0/14px 14px;border:8px ridge var(--gold);padding:26px 18px;rotate:-2deg;box-shadow:8px 8px 0 rgba(60,0,60,.3)}
+#intro h2{margin:0 0 8px;font-size:30px;line-height:1.1;color:#fff36e;-webkit-text-stroke:1.5px var(--purple);text-shadow:3px 3px 0 var(--purple)}
+#intro p{margin:0 0 18px;font-weight:700;text-shadow:1px 1px 0 #9c0055}
+#enter{font-weight:700;font-size:22px;color:#c8102e;background:linear-gradient(#fff9a8,#ffb800);border:5px outset #ffe680;padding:14px 22px;min-height:56px;animation:pul 1s ease-in-out infinite}
+.locked{overflow:hidden}
+#snd{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));z-index:70;font-size:20px;min-width:48px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
-<body>
+<body class="locked">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
 <div class="cenefa" role="marquee" aria-label="Muchas felicidades. ¿Preparada para la sorpresa?"><div aria-hidden="true"><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span><span>MUCHAS FELICIDADES · ¿PREPARADA PARA LA SORPRESA? ·</span></div></div>
 <main class="wrap">
@@ -182,6 +191,9 @@ button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:tra
   </main>
 
 <div id="toast" role="status"></div>
+<button class="b98" id="snd" aria-label="Silenciar música" hidden>🔊</button>
+<audio id="bgm" src="cancion.mp3" loop preload="auto" playsinline></audio>
+<div id="intro"><div class="card"><h2>📼 ¡Tienes una sorpresa!</h2><p>Sube el volumen 🔊</p><button id="enter">▶ TOCA PARA ENTRAR</button></div></div>
 
 <script>
 {
@@ -237,13 +249,12 @@ const center=el=>{const b=el.getBoundingClientRect();return[b.left+b.width/2,b.t
 /* avisos */
 const toastEl=$('#toast');let tt;
 function toast(t,small=''){toastEl.innerHTML='';toastEl.append(t);if(small){const s=document.createElement('small');s.textContent=small;toastEl.append(s)}toastEl.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>toastEl.classList.remove('on'),3200)}
-/* cumpleaños feliz en MIDI cutre (suena al abrir el regalo) */
-const F={D4:293.66,E4:329.63,'F#4':369.99,G4:392,A4:440,B4:493.88,C5:523.25,D5:587.33};
-const SONG=[['D4',.75],['D4',.25],['E4',1],['D4',1],['G4',1],['F#4',2],['D4',.75],['D4',.25],['E4',1],['D4',1],['A4',1],['G4',2],['D4',.75],['D4',.25],['D5',1],['B4',1],['G4',1],['F#4',1],['E4',2],['C5',.75],['C5',.25],['B4',1],['G4',1],['A4',1],['G4',3]];
-let ac,oscs=[];
-function song(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){return}oscs.forEach(o=>{try{o.stop()}catch(e){}});oscs=[];
-const beat=.38;let t=ac.currentTime+.05;for(const [n,d] of SONG){const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=F[n];
-g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d*beat*.95);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d*beat);oscs.push(o);t+=d*beat}}
+/* canción de fondo: suena al entrar (los móviles exigen un toque antes del sonido) */
+const bgm=$('#bgm'),intro=$('#intro'),snd=$('#snd');let inside=false;
+function enter(){if(inside)return;inside=true;intro.classList.add('off');document.body.classList.remove('locked');snd.hidden=false;confetti(60)}
+$('#enter').onclick=()=>{bgm.play().catch(()=>{});enter()};
+bgm.play().then(enter).catch(()=>{});
+snd.onclick=()=>{bgm.muted=!bgm.muted;snd.textContent=bgm.muted?'🔇':'🔊';snd.setAttribute('aria-label',bgm.muted?'Activar música':'Silenciar música');if(!bgm.muted&&bgm.paused)bgm.play().catch(()=>{})};
 
 /* el regalo */
 const stages=[$('#s0'),$('#s1'),$('#s2'),$('#s3')];
@@ -261,7 +272,7 @@ i++;if(i<STEPS.length)setTimeout(tick,i>6?1200:700);else setTimeout(()=>go(2),90
 $('#nox').onclick=()=>toast('❌ No se puede cancelar un regalo','Lo siento, son las normas');
 const gift=$('#gift'),GCAP=['Tócalo 3 veces (con cariño)','¡Otra!','¡Una más!','✨✨✨'];let taps=0;
 function tapGift(){if(taps>=3)return;taps++;$('#gcap').textContent=GCAP[taps];gift.classList.remove('shk');void gift.getBoundingClientRect();gift.classList.add('shk');burst(...center(gift),10);
-if(taps===3){gift.classList.add('open');confetti(90);song();setTimeout(()=>go(3),1100)}}
+if(taps===3){gift.classList.add('open');confetti(90);setTimeout(()=>go(3),1100)}}
 gift.addEventListener('click',tapGift);gift.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapGift()}});
 $('#again').onclick=()=>{dodge=0;taps=0;run.textContent=LBL[0];run.classList.remove('ok');run.style.cssText='';gift.classList.remove('open','shk');$('#gcap').textContent=GCAP[0];$('#pf').style.width='0';go(0);$('#regalo').scrollIntoView({behavior:calm?'auto':'smooth',block:'center'})};
 
